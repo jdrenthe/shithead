@@ -1,0 +1,101 @@
+﻿@using Shithead.Shared.Services
+
+@inject ISignalRConnectionService ConnectionServices
+
+<div class="head d-flex justify-content-center mb-auto">
+    @if (GameStateManager.GameState.AreAllPlayersReady)
+    {
+        <div class="position-absolute top-0 start-0">
+            <IconCardStackComponent Amount="@GameStateManager.GameState.Deck.Count" />
+        </div>
+    }
+
+    <div class="d-inline-flex">
+        @if (SelectedPlayer == null)
+        {
+            foreach (var player in GameStateManager.GameState.Players)
+            {
+                <img @onclick="@(() => ToggleSelectedPlayer(player))"
+                     loading="lazy"
+                     src="@GameStateManager.GetPlayerImage(player.Details.Id)"
+                     class="@(GameStateManager.CurrentPlayer.Details.Id == player.Details.Id && GameStateManager.GameState.AreAllPlayersReady ? "current" : null) ratio ratio-1x1 user-small m-1"
+                     alt="Player image" />
+            }
+        }
+        else
+        {
+            <img @onclick="@(() => ToggleSelectedPlayer(SelectedPlayer))"
+                 loading="lazy"
+                 src="@GameStateManager.GetPlayerImage(SelectedPlayer.Details.Id)"
+                 class="@(GameStateManager.CurrentPlayer.Details.Id == SelectedPlayer.Details.Id && GameStateManager.GameState.AreAllPlayersReady ? "current" : null) ratio ratio-1x1 user-small m-1"
+                 alt="Player image" />
+
+            if (SelectedPlayer.FaceUpCards.Count > 0)
+            {
+                <div class="d-flex justify-content-center open-small">
+                    @foreach (var card in SelectedPlayer.FaceUpCards)
+                    {
+                        <div class="card-small">
+                            <span class="number pt-1 @card.Symbol">@card.StringValue</span>
+                            <br />
+                            <span class="suit pt-1 @card.Symbol">@card.Symbol</span>
+                        </div>
+                    }
+                </div>
+            }
+
+            if (SelectedPlayer.FaceDownCards.Count > 0)
+            {
+                <div class="d-flex justify-content-center closed-small">
+                    @foreach (var card in SelectedPlayer.FaceDownCards)
+                    {
+                        <div class="card-small">
+                            <div class="card-back"></div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <IconCardStackComponent Amount="@SelectedPlayer.HandCards.Count()" />
+        }
+    </div>
+
+    <div class="dropdown position-absolute top-0 end-0 m-1">
+        <button class="btn btn-outline gradient" type="button" id="gameDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+            <span><span>≡</span></span>
+        </button>
+        <ul class="dropdown-menu" aria-labelledby="gameDropdown">
+            <li><a @onclick="ResignGame" class="dropdown-item">Resign</a></li>
+        </ul>
+    </div>
+</div>
+
+@code {
+    private Player? SelectedPlayer { get; set; }
+
+    private Player ClientInstance
+    {
+        get
+        {
+            var player = GameStateManager.GameState.Players.FirstOrDefault(p => p.Details.Id == UserStateManager.User.Id);
+            return player != null ? player : throw new Exception("Player can't be null");
+        }
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        GameStateManager.OnChange += StateHasChanged;
+    }
+
+    private void ToggleSelectedPlayer(Player player) =>
+        SelectedPlayer =
+            GameStateManager.IsInitialized &&
+            GameStateManager.GameState.AreAllPlayersReady &&
+            player.Details.Id != ClientInstance.Details.Id &&
+            SelectedPlayer == null ? player : null;
+
+    private async Task ResignGame() =>
+        await ConnectionServices.SendAsync("ResignGame", GameStateManager.GameState.GroupId, UserStateManager.User.Id);
+}

@@ -1,0 +1,33 @@
+﻿<div class="card-stack d-flex position-relative">
+    @if (Amount > 0)
+    {
+        for (var i = 1; i <= Amount; i++)
+        {
+            <div class="card-small position-absolute" style="@($"left: {((1.6 / Amount) * i).ToString()}em; z-index: {i};")">
+                @if (i == Amount)
+                {
+                    <div class="card-back d-flex justify-content-center">
+                        <span >@Amount</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="card-back">
+                    </div>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        <div class="card-small d-flex justify-content-center position-absolute">
+            <span class="d-flex align-items-center">0</span>
+        </div>
+    }
+
+</div>
+
+@code {
+    [Parameter]
+    public int Amount { get; set; }
+}

@@ -1,0 +1,183 @@
+﻿@page "/game"
+@page "/game/{GroupId}"
+
+@rendermode InteractiveWebAssembly
+
+@using Microsoft.AspNetCore.SignalR.Client
+@using Microsoft.IdentityModel.Tokens
+@using Shithead.Shared.Services
+
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+@inject ISignalRConnectionService ConnectionServices
+
+@implements IAsyncDisposable
+
+<section id="game" class="d-flex flex-column">
+
+    @* Loading *@
+    <LoadingComponent DependentOnGameState="true"/>
+
+    @if (GameStateManager.IsInitialized && UserStateManager.IsInitialized)
+    {
+        if (GameStateManager.GameState.IsGameStarted && !GameStateManager.GameState.IsGameOver)
+        {
+            @* Head *@
+            <HeadComponent />
+
+            @* Pile *@
+            <PileComponent /> 
+            
+            @* Client board *@
+            <ClientBoardComponent />
+        }
+        else if (GameStateManager.GameState.IsGameOver)
+        {
+            @* Game over *@
+            <GameOverComponent />
+        }
+        else if (!GameStateManager.GameState.Players.Any(p => p.Details.Id == UserStateManager.User.Id))
+        {
+            @* Join game *@
+            <JoinGameComponent GroupId="@GroupId" />
+        }
+        else if (GameStateManager.CurrentPlayer.Details.Id == UserStateManager.User.Id)
+        {
+            @* Invite friends *@
+            <InviteFriendsComponent GroupId="@GroupId" />
+        }
+        else if (!GameStateManager.GameState.IsGameStarted)
+        {
+            @* Wait for start *@
+            <WaitForStartComponent />
+        }
+        else throw new Exception("No screen is shown");
+    }
+</section>
+
+@code {
+    [Parameter] public required string GroupId { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (string.IsNullOrEmpty(GroupId)) Navigation.NavigateTo("404");
+
+        await OnAfterEveryRender();
+        await OnAfterFirstRender(firstRender);
+    }
+
+    private async Task OnAfterEveryRender()
+    {
+        if (!GameStateManager.IsInitialized || !UserStateManager.IsInitialized) return;
+
+        // Updates friends when after joining a game
+        if (GameStateManager.GameState.UpdateFriends)
+            await UserStateManager.UpdateFriends(JSRuntime);
+
+        // The game is over so update the user with new data and dispose of the connection
+        if (GameStateManager.GameState.IsGameOver)
+        {
+            await UserStateManager.UpdateUserEndGameData(JSRuntime, GameStateManager.ClientInstance);
+            await DisposeAsync();
+
+            return;
+        }
+
+        if (!GameStateManager.GameState.IsGameStarted) return;
+
+        // Initialize draggable and droppable on every render because the cards can also be different
+        await JSRuntime.InvokeVoidAsync("dragDropService.initializeDraggable");
+        await JSRuntime.InvokeVoidAsync("dragDropService.initializeDroppable");
+    }
+
+    private async Task OnAfterFirstRender(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        // When the game- or user state changes rerender the game board
+        GameStateManager.OnChange += StateHasChanged;
+        UserStateManager.OnChange += StateHasChanged;
+
+        await UserStateManager.InitializeUserStateManager(JSRuntime);
+        if (!UserStateManager.IsInitialized)
+        {
+            var gameUrl = Base64UrlEncoder.Encode($"game/{GroupId}");
+            Navigation.NavigateTo($"/singUp/{gameUrl}");
+            return;
+        }
+
+        await ConnectionServices.InitializeAsync(Navigation.ToAbsoluteUri("/gamehub").ToString());
+
+        // Sets .Net object reference
+        await JSRuntime.InvokeAsync<string>("dragDropService.setObjectReference", DotNetObjectReference.Create(this));
+
+        await GetGameState();
+    }
+
+    [JSInvokable]
+    public async void CardDropped(string draggableCardId, string droppableCardId)
+    {
+        if (GameStateManager.ClientInstance.IsReady) await PlayCards(draggableCardId, droppableCardId);
+        else await SwapCards(draggableCardId, droppableCardId);
+    }
+
+    private async Task SwapCards(string draggableCardId, string droppableCardId)
+    {
+        var handCardIsDragged = GameStateManager.ClientInstance.HandCards.Any(h => h.Id == draggableCardId);
+
+        var handCard = GameStateManager.ClientInstance.HandCards.FirstOrDefault(h => h.Id == (handCardIsDragged ? draggableCardId : droppableCardId));
+        if (handCard == null) 
+            throw new NullReferenceException("Hand card can not be null when swapped wit a faced up card");
+
+        var facedUpCard = GameStateManager.ClientInstance.FaceUpCards.FirstOrDefault(f => f.Id == (handCardIsDragged ? droppableCardId : draggableCardId));
+        if (facedUpCard == null)
+            throw new NullReferenceException("Faced up card can not be null when swapped wit a hand card");
+
+        var handCardIndex = GameStateManager.ClientInstance.HandCards.IndexOf(handCard);
+        var faceUpCardIndex = GameStateManager.ClientInstance.FaceUpCards.IndexOf(facedUpCard);
+
+        if (handCardIndex >= 0 && faceUpCardIndex >= 0)
+            await ConnectionServices.SendAsync("SwapCards", GameStateManager.GameState.GroupId, UserStateManager.User.Id, handCardIndex, faceUpCardIndex);
+    }
+
+    private async Task PlayCards(string draggableCardId, string droppableCardId)
+    {
+        List<Card> cards = new();
+        Card card = new();
+
+        // Card is dropped on pile
+        var handCard = GameStateManager.ClientInstance.HandCards.FirstOrDefault(hc => hc.Id == draggableCardId);
+        var facedUpCard = GameStateManager.ClientInstance.FaceUpCards.FirstOrDefault(fuc => fuc.Id == draggableCardId);
+
+        card =
+            handCard != null ? handCard :
+            facedUpCard != null ? facedUpCard :
+                throw new NullReferenceException("HandCard and FacedUpCard can not be null on drop");
+
+        // Add dragged card to selected cards if not selected
+        if (!GameStateManager.SelectedCards.Exists(sc => sc.Id == card.Id))
+            GameStateManager.ToggleSelectedCard(card);
+
+        // Adds all selected cards if there are any
+        if (GameStateManager.SelectedCards.Count > 0)
+            cards.AddRange(GameStateManager.SelectedCards);
+        else throw new Exception("There needs to be a selected card");
+
+        // Clear all selected cards on play
+        GameStateManager.SelectedCards.Clear();
+        if (cards == null || cards.Count < 1) throw new Exception("Cards can not be null when played");
+
+        await ConnectionServices.SendAsync("PlayCards", GroupId, UserStateManager.User.Id, cards);
+    }
+
+    private async Task GetGameState() =>
+        await ConnectionServices.SendAsync("GetGameState", UserStateManager.User, GroupId);
+
+    public async ValueTask DisposeAsync()
+    {
+        await ConnectionServices.DisposeAsync();
+
+        GameStateManager.OnChange -= StateHasChanged;
+        UserStateManager.OnChange -= StateHasChanged;
+    }
+}

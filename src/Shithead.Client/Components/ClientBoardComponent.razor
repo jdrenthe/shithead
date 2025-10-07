@@ -1,0 +1,201 @@
+﻿@using Shithead.Shared.Services
+
+@inject ISignalRConnectionService ConnectionServices
+
+@if (GameStateManager.ClientInstance.IsDone)
+{
+    @* Done *@
+    <div class="container-fluid bg-primary py-5">
+        <div class="row">
+            <div class="col-12">
+                <div class="text-center p-4">
+                    <h2>Your game isn't shit</h2>
+                    <p class="text-muted">Wait till the rest is done with theres</p>
+                    <hr />
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    @* Ready *@
+    if (GameStateManager.ClientInstance.IsReady)
+    {
+        if (GameStateManager.OpenHand || GameStateManager.ClientInstance.HandCards.Count < 1 && GameStateManager.ClientInstance.FaceUpCards.Count > 0)
+        {
+            @* Open *@
+            <div class="open d-flex align-items-center justify-content-center">
+                @foreach (var card in GameStateManager.ClientInstance.FaceUpCards)
+                {
+                    <CardComponent Card="card"
+                                   IsDraggeble="@(GameStateManager.ClientInstance.HandCards.Count < 1)" />
+                }
+
+                @for (var i = 0; i < GameStateManager.ClientInstance.FaceDownCards.Count; i++)
+                {
+                    <CardComponent Card="GameStateManager.ClientInstance.FaceDownCards[i]"
+                                   IsDraggeble="false"
+                                   ShowBack="true"
+                                   ClosedOffset="GameStateManager.ClientInstance.FaceUpCards.Count > 0"
+                                   Style="@(GameStateManager.ClientInstance.FaceUpCards.Count > 0 && i == 0 ? "transform: translateY(2em) translateX(-100%);" :
+                                                GameStateManager.ClientInstance.FaceUpCards.Count > 0 && i == 1 ? "transform: translateY(2em) translateX(20px);" :
+                                                    GameStateManager.ClientInstance.FaceUpCards.Count > 0 && i == 2 ? "transform: translateY(2em) translateX(calc(100% + 40px));" : "")" />
+                }
+            </div>
+        }
+        else if (GameStateManager.Hand && GameStateManager.ClientInstance.HandCards.Count > 0)
+        {
+            @* Hand *@
+            var hand = Hand();
+            var isDraggeble = GameStateManager.CurrentPlayer.Details.Id == GameStateManager.ClientInstance.Details.Id;
+            <div class="hand d-flex align-items-center justify-content-center">
+                @foreach (var card in hand)
+                {
+                    if (GameStateManager.SelectedCards.Count > 0 && GameStateManager.SelectedCards.First().Id == card.Id)
+                    {
+                        @*Is the draggeble card stack when a player selects multiple cards*@
+                        <CardStackComponent IsDraggeble="isDraggeble" />
+                    }
+                    else if (GameStateManager.SelectedCards.Count < 1 || GameStateManager.SelectedCards.FirstOrDefault(c => c.Id == card.Id) == null)
+                    {
+                        <CardComponent Card="card" IsDraggeble="isDraggeble" />
+                    }
+                }
+            </div>
+        }
+        else if (GameStateManager.Trash && GameStateManager.GameState.IsThereTrash)
+        {
+            @* Trash *@
+            <div class="hand d-flex d-flex align-items-center justify-content-center">
+                @foreach (var card in GameStateManager.GameState.Trash)
+                {
+                    <CardComponent Card="card" />
+                }
+            </div>
+        }
+
+        @* Foot *@
+        <div class="foot d-flex align-items-end justify-content-center mt-auto">
+            <div class="container-fluid">
+                <div class="row justify-content-center">
+                    <div class="col-md-6">
+                        <div class="row">
+                            @if (GameStateManager.CurrentPlayer.FaceUpCards.Count > 0 || GameStateManager.CurrentPlayer.FaceDownCards.Count > 0)
+                            {
+                                <div class="d-grid gap-4 col mx-auto">
+                                    <button @onclick="@(() => GameStateManager.OpenHand = true)"
+                                            class="btn btn-outline gradient @(GameStateManager.OpenHand ? "shine" : null)"
+                                            type="button">
+                                        <span><span>Open</span></span>
+                                    </button>
+                                </div>
+                            }
+                            @if (GameStateManager.CurrentPlayer.HandCards.Count > 0)
+                            {
+                                <div class="d-grid gap-4 col mx-auto">
+                                    <button @onclick="@(() => GameStateManager.Hand = true)"
+                                            class="btn btn-outline gradient @(GameStateManager.Hand ? "shine" : null)"
+                                            type="button">
+                                        <span><span>Hand</span></span>
+                                    </button>
+                                </div>
+                            }
+                            @if (GameStateManager.GameState.IsThereTrash)
+                            {
+                                <div class="d-grid gap-4 col mx-auto">
+                                    <button @onclick="@(() => GameStateManager.Trash = true)"
+                                            class="btn btn-outline gradient @(GameStateManager.Trash ? "shine" : null)"
+                                            type="button">
+                                        <span><span>Trash</span></span>
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        @* Swap cards *@
+        var hand = Hand();
+        <div class="hand d-flex justify-content-center float-center-top">        
+            @foreach (var card in hand)
+            {
+                <CardComponent Card="card"
+                               IsDraggeble="true"
+                               IsDroppable="true" />
+            }
+        </div>
+        <div class="open d-flex justify-content-center float-center-bottom">
+            @foreach (var card in GameStateManager.ClientInstance.FaceUpCards)
+            {
+                <CardComponent Card="card"
+                               IsDraggeble="true"
+                               IsDroppable="true" />
+            }
+
+            @for (var i = 0; i < GameStateManager.ClientInstance.FaceDownCards.Count; i++)
+            {
+                <CardComponent Card="GameStateManager.ClientInstance.FaceDownCards[i]"
+                               IsDraggeble="false"
+                               ShowBack="true"
+                               ClosedOffset="GameStateManager.ClientInstance.FaceUpCards.Count > 0"
+                               Style="@(GameStateManager.ClientInstance.FaceUpCards.Count > 0 && i == 0 ? "transform: translateY(2em) translateX(-100%);" :
+                                        GameStateManager.ClientInstance.FaceUpCards.Count > 0 && i == 1 ? "transform: translateY(2em) translateX(20px);" :
+                                        GameStateManager.ClientInstance.FaceUpCards.Count > 0 && i == 2 ? "transform: translateY(2em) translateX(calc(100% + 40px));" : "")" />
+            }
+        </div>
+        <div class="foot d-flex align-items-end justify-content-center mt-auto">
+            <div class="container-fluid">
+                <div class="row justify-content-center">
+                    <div class="col-md-3">
+                        <div class="row m-2">
+                            <div class="d-grid gap-4 col-12 mx-auto">
+                                <button @onclick="SetPlayerReady" class="btn btn-outline gradient" type="button">
+                                    <span><span>I'm Ready</span></span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        GameStateManager.OnChange += StateHasChanged;
+    }
+
+    private List<Card> Hand()
+    {
+        var clientInstance = GameStateManager.ClientInstance;
+        if (clientInstance == null) throw new NullReferenceException("Player can't be null");
+
+        if (!UserStateManager.IsInitialized)
+            throw new Exception("Player needs to be Initialized");
+
+        if (clientInstance.HandCards == null )
+            throw new Exception("Player hand cards can not be null");
+
+        if (clientInstance.HandCards.Count < 1 )
+            throw new Exception("Player hand cards are lower than 1");
+
+        // Orders the players hand by there custom card order
+        var orderMap = UserStateManager.User.CardOrder
+                                            .Select((value, index) => new { value, index })
+                                            .ToDictionary(x => x.value, x => x.index);
+
+        return clientInstance.HandCards.OrderBy(card => orderMap[card.Value]).ToList();
+    }
+
+    private async Task SetPlayerReady() =>
+        await ConnectionServices.SendAsync("SetPlayerReady", GameStateManager.GameState.GroupId, UserStateManager.User.Id);
+}

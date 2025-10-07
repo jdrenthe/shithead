@@ -1,0 +1,97 @@
+﻿@using Shithead.Shared.Services
+
+@inject ISignalRConnectionService ConnectionServices
+
+@if (GameStateManager.ClientInstance.IsReady)
+{
+    <div class="pile d-flex align-items-center justify-content-center">
+        @if (GameStateManager.CurrentPlayer.Details.Id == GameStateManager.ClientInstance.Details.Id && GameStateManager.GameState.SevenState == SevenState.Unset)
+        {
+            var card = GameStateManager.GameState.Pile.Last();
+            <div class="card-seven @card.Symbol">
+                <div class="corner top">
+                    <span class="number">7</span>
+                    <span>@card.Symbol</span>
+                </div>
+                <span class="suit middle_center">
+                    <button @onclick="@(() => DecideHigherOrLower(SevenState.Higher))"
+                            class="btn btn-outline gradient">
+                        <span><span>⏶ Higher</span></span>
+                    </button>
+                    <button @onclick="@(() => DecideHigherOrLower(SevenState.Lower))"
+                            class="btn btn-outline gradient">
+                        <span><span>⏷ Lower</span></span>
+                    </button>
+                </span>
+                <div class="corner bottom">
+                    <span class="number">7</span>
+                    <span>@card.Symbol</span>
+                </div>
+            </div>
+        }
+        else if (Pile.Count > 0)
+        {
+            foreach (var card in Pile)
+            { 
+                <CardComponent Card="card"
+                               IsOnPile="true"
+                               IsDroppable="@(Pile.Count == Pile.IndexOf(card) + 1 &&
+                                              GameStateManager.CurrentPlayer.Details.Id == GameStateManager.ClientInstance.Details.Id)" />
+            }
+        }
+        else
+        {
+            @if (!GameStateManager.GameState.AreAllPlayersReady)
+            {
+                <h3 class="position-relative justify-content-center text-center">
+                    Wait till the others are ready
+                </h3>
+            }
+            else
+            {
+                <div class="card droppable position-relative justify-content-center text-center">
+                    <img loading="lazy"
+                         src="@GameStateManager.GetPlayerImage(GameStateManager.CurrentPlayer.Details.Id)"
+                         class="ratio ratio-1x1 user-large mx-auto d-block"
+                         alt="User image" />
+
+                    @if (GameStateManager.CurrentPlayer.Details.Id == GameStateManager.ClientInstance.Details.Id)
+                    {
+                        <h3>@GameStateManager.ClientInstance.Details.Name</h3>
+                        <label>Place a card</label>
+                    }
+                    else
+                    {
+                        <h3>@GameStateManager.CurrentPlayer.Details.Name</h3>
+                        <label>Has to place a card</label>
+                    }
+                </div>
+            }
+        }
+    </div>
+}
+
+@code {
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        GameStateManager.OnChange += StateHasChanged;
+    }
+
+    private List<Card> Pile 
+    { 
+        get
+        {
+            return GameStateManager.GameState.Pile;
+        }
+    }
+
+    private async void DecideHigherOrLower(SevenState sevenState)
+    {
+        if (sevenState != SevenState.Higher && sevenState != SevenState.Lower)
+            throw new ArgumentNullException("SevenState needs to be higher or lower");
+
+        await ConnectionServices.SendAsync("DecideHigherOrLower", GameStateManager.GameState.GroupId, UserStateManager.User.Id, sevenState);
+    }
+}

@@ -1,0 +1,95 @@
+﻿$radius: 25px ;
+
+.btn {
+    border-radius: $radius;
+    background-color: $theme-secondary;
+    @include alt-font;
+
+    &:hover,
+    &:active {
+        cursor: pointer;
+    }
+
+    &:disabled {
+        opacity: unset;
+    }
+
+    &.btn-outline {
+        color: $white;
+        border: 2px solid;
+        border-color: $white;
+        background-color: transparent;
+
+        &:hover, &:active, &:focus {
+            color: $white;
+            background: $theme-primary;
+            outline: none;
+            box-shadow: none;
+        }
+
+        &.gradient {
+            background: -webkit-linear-gradient(to left, $theme-secondary, $theme-tertiary);
+            background: linear-gradient(to left, $theme-secondary, $theme-tertiary);
+            padding: 0.3em;
+
+            > span {
+                display: block;
+                width: 100%;
+                height: 100%;
+                border-radius: $radius;
+                background-color: white;
+
+                &:hover, &:active, &:focus {
+                    background: rgba(0, 0, 0, 0);
+
+                    > span {
+                        background-image: none;
+                        color: $white;
+                    }
+                }
+
+                > span {
+                    background-image: linear-gradient(to left, $theme-secondary, $theme-tertiary);
+                    color: transparent;
+                    background-clip: text;
+                    -webkit-background-clip: text;
+                    font-weight: 600;
+                }
+            }
+
+            &.shine {
+                @include linear-shine;
+
+                > span {
+                    > span {
+                        background-image: linear-gradient(to left, $theme-secondary 20%, $theme-tertiary 40%, $theme-tertiary 60%, $theme-secondary 80%);
+                        background-size: 200% auto;
+                        animation: shine 4s linear infinite;
+
+                        @keyframes shine {
+                            to {
+                                background-position: 200% center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        &.loading {
+            @include linear-shine;
+
+            > span {
+                background: transparent;
+
+                &:hover, &:active, &:focus {
+                    background: transparent;
+                }
+
+                > span {
+                    color: $white;
+                }
+            }
+        }
+    }
+}

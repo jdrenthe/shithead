@@ -1,0 +1,20 @@
+﻿################################################################################
+# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
+################################################################################
+
+/.vs
+/src/Shithead.Client/bin/Debug/net8.0
+/src/Shithead.Client/obj
+/src/Shithead.Server/bin/Debug/net8.0
+/src/Shithead.Server/node_modules
+/src/Shithead.Server/obj
+/src/Shithead.Shared/bin/Debug/net8.0
+/src/Shithead.Shared/obj
+/tests/Shithead.Client.Tests/bin/Debug/net8.0
+/tests/Shithead.Client.Tests/obj
+/tests/Shithead.Server.Tests/bin/Debug/net8.0
+/tests/Shithead.Server.Tests/obj
+/tests/Shithead.Shared.Tests/bin/Debug/net8.0
+/tests/Shithead.Shared.Tests/obj
+/Folder_Structure.txt
+/node_modules

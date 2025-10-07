@@ -1,0 +1,11 @@
+﻿#order {
+    .header-order {
+        position: fixed;
+    }
+
+    .card-order {
+        font-size: Calc(100vh / 50);
+        position: absolute;
+        bottom: 1em;
+    }
+}

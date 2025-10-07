@@ -1,0 +1,109 @@
+﻿@page "/order"
+@rendermode InteractiveWebAssembly
+
+@inject IJSRuntime JSRuntime
+
+@* Loading *@
+<LoadingComponent />
+
+<section id="order">
+    @*Header*@
+    <div class="header-order container-fluid bg-primary py-5">
+        <div class="row ">
+            <div class="col-12">
+                <div class="text-center p-4">
+                    <h2>Custom card sort order!</h2>
+                    <p>Drag the cards in the order you want. So that they are order how you prefer in the game.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    @*Card order*@
+    <div class="card-order container-fluid">
+        <div class="row">
+            <div class="col-12 d-flex">
+                @if (UserStateManager.IsInitialized && Cards != null)
+                {
+                    var orderMap = 
+                        UserStateManager.User.CardOrder
+                                        .Select((value, index) => new { value, index })
+                                        .ToDictionary(x => x.value, x => x.index);
+
+                    Cards = Cards.OrderBy(card => orderMap[card.Value]).ToList();
+                    foreach (var card in Cards)
+                    {
+                        <CardComponent Card="card" IsDraggeble="true" IsDroppable="true" />
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    /// <summary>
+    /// Cards
+    /// </summary>
+    public List<Card> Cards { get; set; } = new()
+            {
+                new (0, Suit.Joker),
+                new (2, Suit.Clubs),
+                new (3, Suit.Clubs),
+                new (4, Suit.Clubs),
+                new (5, Suit.Clubs),
+                new (6, Suit.Clubs),
+                new (7, Suit.Clubs),
+                new (8, Suit.Clubs),
+                new (9, Suit.Clubs),
+                new (10, Suit.Clubs),
+                new (11, Suit.Clubs),
+                new (12, Suit.Clubs),
+                new (13, Suit.Clubs),
+                new (14, Suit.Clubs),
+            };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        //Initialize draggable x-axis
+        await JSRuntime.InvokeAsync<string>("dragDropService.initializeDraggableX");
+
+        //Initialize droppable
+        await JSRuntime.InvokeAsync<string>("dragDropService.initializeDroppable");
+
+        if (!firstRender) return;
+
+        UserStateManager.OnChange += StateHasChanged;
+
+        await UserStateManager.InitializeUserStateManager(JSRuntime);
+
+        //Sets .Net object reference
+        await JSRuntime.InvokeAsync<string>("dragDropService.setObjectReference", DotNetObjectReference.Create(this));
+    }
+
+    /// <summary>
+    /// Card dropped
+    /// </summary>
+    [JSInvokable]
+    public async void CardDropped(string draggableCardId, string droppableCardId)
+    {
+        // TODO: Create service for this method
+        var draggable = Cards.FirstOrDefault(c => c.Id == draggableCardId);
+        int draggableIndex = Cards.IndexOf(draggable);
+        int droppableIndex = Cards.IndexOf(Cards.FirstOrDefault(c => c.Id == droppableCardId));
+
+        // Index can't be lower then 0
+        if (draggableIndex < 0 || droppableIndex < 0) return;
+
+        // Origin: https://stackoverflow.com/a/5481789/6572268
+        Cards.RemoveAt(draggableIndex);
+        Cards.Insert(droppableIndex, draggable);
+
+        List<int> cardOrder = new();
+        Cards.ForEach(c => { cardOrder.Add(c.Value); });
+
+        var user = UserStateManager.User;
+        user.CardOrder = cardOrder;
+
+        await UserStateManager.UpdateUser(JSRuntime, user);
+    }
+}

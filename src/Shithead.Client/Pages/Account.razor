@@ -1,0 +1,113 @@
+﻿@page "/account"
+@rendermode InteractiveWebAssembly
+
+@using Shithead.Shared.Services
+@using Microsoft.IdentityModel.Tokens
+
+@inject IJSRuntime JSRuntime
+@inject IImageInputService ImageInputServices
+
+@* Loading *@
+<LoadingComponent />
+
+@if (UserStateManager.IsInitialized && Model != null)
+{
+    <section id="account" class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="text-center p-4">
+                    <h2>Account</h2>
+                    <p class="text-muted">How good is your game?</p>
+                    <hr />
+                </div>
+                <div class="d-flex justify-content-center row">
+                    <EditForm FormName="AccountForm" Model="@Model" OnValidSubmit="@(async () => await HandleValidSubmit())" class="form">
+                        <DataAnnotationsValidator />
+
+                        <div class="row mt-4">
+                            <div class="col-12 d-flex justify-content-center">
+                                <img loading="lazy" src="@Model.Image" class="ratio ratio-1x1 user-large" alt="" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="mt-4 input-group">
+                                    @*!IMPORTANT: Make sure that the id on the InputeFile element is uniq other wise it will call te wrong method on the change*@
+                                    <InputFile OnChange="@((InputFileChangeEventArgs args) => this.SetImageUser(args))" class="form-control" id="singUpImageUpload" />
+                                    @if (Image != null && !string.IsNullOrEmpty(Image.Error))
+                                    {
+                                        <div>
+                                            <div class="validation-message">@Image.Error</div>
+                                        </div>
+                                    }
+                                </div>
+                                <div class="mt-4">
+                                    <InputText @bind-Value="Model.Name" class="form-control" type="text" placeholder="name" />
+                                    <ValidationMessage For="() => Model.Name" />
+                                </div>
+                                <div class="mt-4">
+                                    <h4 class="p-2">Loses @Model.GamesLost</h4>
+                                    <h4 class="p-2">Played @Model.GamesPlayed</h4>
+                                    <h4 class="p-2">Time played @Model.TotalTimePlayed</h4>
+                                    <h4 class="p-2">Joined on: @Model.Created</h4>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="d-grid gap-4 col-12 mx-auto">
+                                <button class="btn btn-outline gradient @Loading.Css" disabled="@Loading.Value" type="submit">
+                                    <span><span>Update</span></span>
+                                </button>
+                            </div>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    public required User Model { get; set; }
+
+    public Image Image { get; set; } = new();
+    public Loading Loading { get; set; } = new(false);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        await UserStateManager.InitializeUserStateManager(JSRuntime);
+
+        Model = UserStateManager.User;
+        UserStateManager.OnChange += StateHasChanged;
+
+        StateHasChanged();
+        await base.OnInitializedAsync();
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        Loading = new(true);
+        Image.Error = string.Empty;
+
+        if (Model.Image == "/img/user-stock.jpeg")
+        {
+            Image.Error = "Enter an image.";
+            Loading = new(false);
+
+            return;
+        }
+
+        await UserStateManager.UpdateUser(JSRuntime, Model);
+
+        Loading = new(false);
+    }
+
+    private async Task SetImageUser(InputFileChangeEventArgs args)
+    {
+        Image = await ImageInputServices.CompressToBase64(args);
+        if (string.IsNullOrEmpty(Image.Error)) Model.Image = Image.Base64;
+    }
+}

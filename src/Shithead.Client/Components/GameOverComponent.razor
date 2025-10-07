@@ -1,0 +1,64 @@
+﻿@inject NavigationManager Navigation
+
+<div class="container-fluid bg-primary py-5">
+    <div class="row">
+        <div class="col-12">
+            <div class="text-center p-4">
+                <h2>Good game</h2>
+                <p class="text-muted"></p>
+                <hr />
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="row mt-4">
+                <div class="col-12 d-flex justify-content-center">
+                    <img loading="lazy"
+                         src="@GameStateManager.GetPlayerImage(Shithead.Details.Id)"
+                         class="ratio ratio-1x1 user-large"
+                         alt="Player image" />
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-12">
+                    <div class="text-center p-4">
+                        <h3>@Shithead.Details.Name</h3>
+                        <p class="text-muted">
+                            @(Shithead.Details.Id == GameStateManager.ClientInstance.Details.Id ?
+                                "You're the Shithead" : "Is the Shithead")
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="d-grid gap-4 col-md-6 mx-auto">
+                    <button @onclick="@(() => Navigation.NavigateTo($"/"))" class="btn btn-outline gradient shine" type="button">
+                        <span><span>@(Shithead.Details.Id == GameStateManager.ClientInstance.Details.Id ? "Shit!" : "Nice!")</span></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Player Shithead
+    {
+        get
+        {
+            var shithead = GameStateManager.GameState.Players.FirstOrDefault(p => !p.IsDone);
+            return shithead != null ? shithead : throw new NullReferenceException("Shithead can not be null");
+        }
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        GameStateManager.OnChange += StateHasChanged;
+    }
+}

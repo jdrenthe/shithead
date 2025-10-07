@@ -1,0 +1,332 @@
+﻿@page "/"
+@rendermode InteractiveWebAssembly
+
+@using Microsoft.IdentityModel.Tokens
+
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+
+@* Loading *@
+<LoadingComponent />
+
+<nav id="navigation" class="navbar fixed-top w-100 px-4">
+    <a class="navbar-brand position-absolute start-0 px-4" href="@Navigation.BaseUri">Shithead</a>
+
+    <div class="d-flex align-items-center justify-content-center w-100">
+        <ul class="nav nav-pills">
+            <li class="nav-item">
+                <a class="nav-link" @onclick="@(() => ScrollToElement("#download"))">
+                    <span class="icon">⍗</span>
+                    <span class="nav-text">Download</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" @onclick="@(() => ScrollToElement("#cards"))">
+                    <span class="icon">⍰</span>
+                    <span class="nav-text">Cards</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" @onclick="@(() => ScrollToElement("#tutorial"))">
+                    <span class="icon">⌕</span>
+                    <span class="nav-text">Tutorial</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" @onclick="@(() => ScrollToElement("#contact"))">
+                    <span class="icon">✉</span>
+                    <span class="nav-text">Contact</span>
+                </a>
+            </li>
+
+            @if (UserStateManager.IsInitialized)
+            {
+                <li class="nav-item sing-up dropdown dropstart my-auto">
+                    <div id="menu" data-bs-toggle="dropdown" aria-expanded="false">
+                        <img loading="lazy" src="@UserStateManager.User.Image"
+                             class="ratio ratio-1x1 user-x-small" alt="User image" />
+                    </div>
+                    <div class="dropdown-menu" aria-labelledby="menu">
+                        <div class="row">
+                            <div class="col-4">
+                                <img loading="lazy" src="@UserStateManager.User.Image"
+                                     class="ratio ratio-1x1 user-small p-2" alt="User image" />
+                            </div>
+                            <div class="col-8">
+                                <label class="fw-bold">@UserStateManager.User.Name</label>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="list-group list-group-flush">
+                                    <a href="/account" class="list-group-item list-group-item-action border-0">Account</a>
+                                    <a href="/order" class="list-group-item list-group-item-action">Card Order</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+            }
+            else
+            {
+                <li class="nav-item sing-up">
+                    <a class="nav-link" href="/singUp">
+                        <span class="icon">⚇</span>
+                        <span class="nav-text">Sing up</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </div>
+</nav>
+
+<header id="header" class="container-fluid vh-100">
+    <div class="row h-100">
+        <div class="col-lg-7 my-auto">
+            <div class="mx-auto">
+                <h1 class="mb-5 color-white">Shithead is the game that will let you fool your friends on mobile, or anything else!</h1>
+                <button @onclick="LetsPlay" class="btn btn-outline">Let's Play!</button>
+            </div>
+        </div>
+        <div class="col-lg-5 my-auto">
+        </div>
+    </div>
+</header>
+
+<section id="download" class="container-fluid bg-primary py-5">
+    <div class="row">
+        <div class="col-12">
+            <div class="text-center p-4">
+                <h2>The ShitHead Game is available on any device!</h2>
+                <p>Pin it to the home screen to get easy access to get notifications and enjoy full screen mode</p>
+                <button @onclick="@(() => PromptPwaInstall())" class="btn"><span>Pin</span></button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="cards" class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <div class="text-center p-4">
+                <h2>Unlimited Card Features, Unlimited Fun</h2>
+                <p class="text-muted">Check out what the cards do!</p>
+                <hr />
+            </div>
+            <div class="d-flex justify-content-center row">
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(2, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Two</h3>
+                        <p class="text-muted">This cards value is two and can be placed on any card.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(3, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Three</h3>
+                        <p class="text-muted">This cards value is three and can be placed on lower or equal cards.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(4, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Four</h3>
+                        <p class="text-muted">This cards value is four and can be placed on lower or equal cards.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(5, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Five</h3>
+                        <p class="text-muted">This cards value is five and can be placed on lower or equal cards.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(6, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Six</h3>
+                        <p class="text-muted">This cards value is six and can be placed on lower or equal cards.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(7, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Seven</h3>
+                        <p class="text-muted">This card has no value and can only be placed on any other card with the same color. After placement you can call ‘lower’ or ‘higher’.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(8, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Eight</h3>
+                        <p class="text-muted">This card has no value and can be placed on any card. This card is transparent that makes the card below still valid.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(9, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Nine</h3>
+                        <p class="text-muted">This cards value is nine and can be placed on lower or equal cards.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(10, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Ten</h3>
+                        <p class="text-muted">This cards value is ten and can be placed on lower or equal cards. After placement the pile will be emptied.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(11, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Jack</h3>
+                        <p class="text-muted">This cards value is eleven and can be placed on lower or equal cards.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(12, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Queen</h3>
+                        <p class="text-muted">This cards value is twelve and can be placed on lower or equal cards.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(13, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>King</h3>
+                        <p class="text-muted">This cards value is thirteen and can be placed on lower or equal cards.</p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(14, Suit.Hearts))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Ace</h3>
+                        <p class="text-muted">This cards value is fourteen and can be placed on lower or equal cards.</p>
+                    </div>
+                </div>
+                <div class="col-lg-6 col-md-6 col-12">
+                    <div class="d-flex justify-content-center">
+                        <CardComponent Card="@(new Card(0, Suit.Joker))" />
+                    </div>
+                    <div class="text-center">
+                        <h3>Joker</h3>
+                        <p class="text-muted">This card has no value and can be placed on any card. This card is transparent that makes the card below still valid. </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="tutorial" class="container-fluid color-white">
+    <div class="row h-100">
+        <div class="col-lg-7 my-auto">
+            <div class="mx-auto">
+                <h1>Don't know how Shithead works?</h1>
+                <p>Tutorial will be available soon</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="contact" class="container-fluid bg-primary py-5">
+    <div class="row">
+        <div class="col-12">
+            <div class="text-center p-4">
+                <h2>Let's connect</h2>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-12 d-flex justify-content-center">
+            <ul class="list-inline">
+                <li class="list-inline-item">
+                    <a href="">
+                       
+                    </a>
+                </li>
+                <li class="list-inline-item">
+                    <a href="https://github.com/Yasurf/Shithead/">
+                        <img loading="lazy" src="/img/logos/github.svg" class="ratio ratio-1x1 user-large" alt="github" />
+                    </a>
+                </li>
+                <li class="list-inline-item">
+                    <a href="https://www.linkedin.com/in/justin-d-bb563a174/">
+                        <img loading="lazy" src="/img/logos/linkedin.svg" class="ratio ratio-1x1 user-large" alt="linkedin" />
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<footer id="footer" class="container-fluid">
+    <ul class="list-inline text-center text-muted p-1">
+        <li class="list-inline-item">
+            <span>© Copyright @DateTime.UtcNow.Date.Year – shithead</span>
+        </li>
+        <li class="list-inline-item">
+            <a class="text-muted" href="/terms/and/conditions">Terms and conditions</a>
+        </li>
+        <li class="list-inline-item">
+            <span>Version: beta-0.1.1</span>
+        </li>
+    </ul>
+</footer>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        UserStateManager.OnChange += StateHasChanged;
+
+        await UserStateManager.InitializeUserStateManager(JSRuntime);
+
+        await JSRuntime.InvokeAsync<string>("scrollService.scroll");
+    }
+
+    private void LetsPlay()
+    {
+        var gameUrl = $"game/{Guid.NewGuid().ToString()}";
+        Navigation.NavigateTo(UserStateManager.IsInitialized ? $"/{gameUrl}" : $"/singUp/{Base64UrlEncoder.Encode(gameUrl)}");
+    }
+
+    /// <summary>
+    /// Prompts pwa install
+    /// </summary>
+    private async Task PromptPwaInstall() => await JSRuntime.InvokeAsync<string>("pwaService.promptPwaInstall");
+
+    /// <summary>
+    /// Scrolls to element by id
+    /// </summary>
+    /// <param name="elementId"></param>
+    public async Task ScrollToElement(string elementId) => await JSRuntime.InvokeAsync<string>("scrollService.scrollToElement", elementId);
+}

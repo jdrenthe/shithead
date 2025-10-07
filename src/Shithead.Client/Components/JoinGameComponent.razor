@@ -1,0 +1,93 @@
+﻿@using Shithead.Shared.Services
+
+@inject NavigationManager Navigation
+@inject ISignalRConnectionService ConnectionServices
+
+@if (GameStateManager.GameState.Players.Count < 4)
+{
+    @*Join game*@
+    <div class="container-fluid bg-primary py-5">
+        <div class="row">
+            <div class="col-12">
+                <div class="text-center p-4">
+                    <h2>How good is your game?</h2>
+                    <p class="text-muted">Join to find out</p>
+                    <hr />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="row mt-4">
+                    <div class="col-12 d-flex justify-content-center">
+                        <img loading="lazy"
+                             src="@GameStateManager.GetPlayerImage(GameStateManager.CurrentPlayer.Details.Id)"
+                             class="ratio ratio-1x1 user-large"
+                             alt="Player image" />
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-12">
+                        <div class="text-center p-4">
+                            <h3>@GameStateManager.CurrentPlayer.Details.Name</h3>
+                            <p class="text-muted">Has invited you to join the game</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="d-grid gap-4 col-md-6 mx-auto">
+                        <button @onclick="JoinGame" class="btn btn-outline gradient shine" type="button">
+                            <span><span>Join</span></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    @* Game is full*@
+    <div class="container-fluid bg-primary py-5">
+        <div class="row">
+            <div class="col-12">
+                <div class="text-center p-4">
+                    <h2>How good is your game?</h2>
+                    <p class="text-muted">You will not find out because the game is full</p>
+                    <hr />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="row">
+                    <div class="d-grid gap-4 col-md-6 mx-auto">
+                        <button @onclick="@(() => Navigation.NavigateTo("/"))" class="btn btn-outline gradient shine" type="button">
+                            <span><span>Home</span></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        GameStateManager.OnChange += StateHasChanged;
+    }
+
+    [Parameter] public required string GroupId { get; set; }
+
+    private async Task JoinGame() =>
+        await ConnectionServices.SendAsync("JoinGame", GroupId, UserStateManager.User);
+}

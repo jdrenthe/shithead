@@ -1,0 +1,123 @@
+﻿@page "/singUp"
+@page "/singUp/{url}"
+
+@rendermode InteractiveWebAssembly
+
+@using Shithead.Shared.Services
+@using Microsoft.IdentityModel.Tokens
+
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+@inject IImageInputService ImageInputServices
+
+@* Loading *@
+<LoadingComponent Unconditional="true" />
+
+<section id="singUp">
+    <div class="container-fluid bg-primary py-5">
+        <div class="row">
+            <div class="col-12">
+                <div class="text-center p-4">
+                    <h2>SingUp</h2>
+                    <p>To find out how good your game is!</p>
+                    <hr />
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="d-flex justify-content-center">
+                    <EditForm FormName="SinUpForm" Model="@model" OnValidSubmit="@(async () => await HandleValidSubmit())" class="form">
+                        <DataAnnotationsValidator />
+
+                        <div class="row mt-4">
+                            <div class="col-12 d-flex justify-content-center">
+                                <img loading="lazy" src="@model.Image" class="ratio ratio-1x1 user-large" alt="" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="mt-4 input-group">
+                                    @*!IMPORTANT: Make sure that the id on the InputeFile element is unique other wise it will call the wrong method on the change*@
+                                    <InputFile OnChange="@((InputFileChangeEventArgs args) => this.SetImageUser(args))" class="form-control" id="singUpImageUpload" />
+                                    @if (!string.IsNullOrEmpty(Image.Error))
+                                    {
+                                        <div>
+                                            <div class="validation-message">@Image.Error</div>
+                                        </div>
+                                    }
+                                </div>
+                                <div class="mt-4">
+                                    <InputText @bind-Value="model.Name" class="form-control" type="text" placeholder="name" />
+                                    <ValidationMessage For="() => model.Name" />
+                                </div>
+                                <div class="mt-4">
+                                    <InputCheckbox @bind-Value="model.Conditions" class="form-check-input" type="checkbox" />
+                                    <label class="form-check-label" for="flexCheckIndeterminate">
+                                        <label class="font-size-16">
+                                            I agree to the
+                                            <a href="/terms/and/conditions">terms and conditions</a>
+                                        </label>
+                                    </label>
+                                    <ValidationMessage For="() => model.Conditions" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="d-grid gap-4 col-12 mx-auto">
+                                <button class="btn btn-outline gradient @Loading.Css" disabled="@Loading.Value" type="submit">
+                                    <span><span>Register</span></span>
+                                </button>
+                            </div>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public required string url { get; set; }
+
+    public User model = new();
+
+    public Image Image { get; set; } = new();
+    public Loading Loading { get; set; } = new(false);
+
+    private string RedirectUrl => Base64UrlEncoder.Decode(url);
+
+    private async Task HandleValidSubmit()
+    {
+        Loading = new(true);
+        Image.Error = string.Empty;
+
+        if (model.Image == "/img/user-stock.jpeg")
+        {
+            Image.Error = "Enter an image.";
+            Loading = new(false);
+
+            return;
+        }
+
+        await UserStateManager.UpdateUser(JSRuntime, new(model.Name, model.Image));
+
+        Loading = new(false);
+
+        var newUrl = string.IsNullOrEmpty(url) ? "" : RedirectUrl;
+        Navigation.NavigateTo($"/{newUrl}");
+    }
+
+    /// <summary>
+    /// Sets image
+    /// </summary>
+    /// <param name="files"></param>
+    private async Task SetImageUser(InputFileChangeEventArgs args)
+    {
+        Image = await ImageInputServices.CompressToBase64(args);
+        if (string.IsNullOrEmpty(Image.Error)) model.Image = Image.Base64;
+    }
+}

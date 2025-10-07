@@ -1,0 +1,34 @@
+﻿@if (GameStateManager.SelectedCards.Count > 0)
+{
+    <div id="@(GameStateManager.SelectedCards.Last().Id)" 
+         class="card-stack @(IsDraggeble  ? "draggable" : null)"
+         style="@WidthCss()">
+        @foreach (var card in GameStateManager.SelectedCards)
+        {
+            <CardComponent Card="@card" IsDraggeble="false" />
+        }
+    </div>
+}
+else throw new Exception("Can not show card stack");
+
+
+@code {
+    [Parameter]
+    public bool IsDraggeble { get; set; }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        GameStateManager.OnChange += StateHasChanged;
+    }
+
+    private string WidthCss()
+    {
+        double width = 18; //em
+        for (int i = 0; i < GameStateManager.SelectedCards.Count; i++)
+            if (i != 0) width += 2.75; // Skip first card
+        
+        return $"width:{width.ToString()}em;";
+    }
+}

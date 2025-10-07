@@ -1,0 +1,28 @@
+﻿<div class="d-flex justify-content-center row">
+    @foreach (var player in GameStateManager.GameState.Players)
+    {
+        <div class="col-6">
+            <div class="d-flex justify-content-center">
+                <img loading="lazy"
+                     src="@GameStateManager.GetPlayerImage(player.Details.Id)"
+                     class="ratio ratio-1x1 user-medium m-1"
+                     alt="Player image" />
+            </div>
+            <div class="text-center">
+                <h5>@player.Details.Name</h5>
+                <p class="text-muted">
+                    Played: @player.Details.GamesPlayed Lost: @player.Details.GamesLost
+                </p>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        GameStateManager.OnChange += StateHasChanged;
+    }
+}

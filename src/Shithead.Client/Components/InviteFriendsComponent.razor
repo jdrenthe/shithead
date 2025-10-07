@@ -1,0 +1,86 @@
+﻿@using Shithead.Shared.Services
+
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+@inject ISignalRConnectionService ConnectionServices
+@inject IGenerateQRCodeService GenerateQRCodeServices
+
+<div class="container-fluid bg-primary py-5">
+    <div class="row">
+        <div class="col-12">
+            <div class="text-center p-4">
+                <h2>Share QR code or link</h2>
+                <p class="text-muted">To find invite your friends to the game!</p>
+                <hr />
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row">
+        <div class="d-flex justify-content-center row">
+            <div class="col-md-4">
+                @*QR Code*@
+                <img loading="lazy"
+                     src="@GenerateQRCodeServices.GenerateQRCode($"{Navigation.BaseUri}{GameStateManager.GameUrl}")"
+                     class="ratio ratio-4x4"
+                     alt="QR code of the game link" />
+
+                @*Input for link*@
+                <div class="row form">
+                    <div class="col-md-10 mx-auto">
+                        <div class="input-group">
+                            <input type="text"
+                                   class="form-control"
+                                   value="@($"{Navigation.BaseUri}{GameStateManager.GameUrl}")"
+                                   aria-describedby="share-button">
+                        </div>
+                    </div>
+                    <div class="d-grid gap-4 col-md-10 mt-4 mx-auto">
+                        <button @onclick="CopyToClipboard"
+                                id="share-button"
+                                class="btn btn-outline gradient"
+                                type="button">
+                            <span><span>❐ Copy</span></span>
+                        </button>
+                    </div>
+                    <div class="col-12">
+                        <p class="text-muted text-center">Max of 4 players</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8 p-3">
+                <PlayersComponent />
+
+                @if (GameStateManager.GameState.Players.Count > 1)
+                {
+                    <div class="row mt-4">
+                        <div class="d-grid gap-4 col-6 mx-auto">
+                            <button @onclick="StartGame" class="btn btn-outline gradient shine" type="button">
+                                <span><span>Start</span></span>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public required string GroupId { get; set; }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        GameStateManager.OnChange += StateHasChanged;
+    }
+
+    private async Task StartGame() =>
+        await ConnectionServices.SendAsync("StartGame", GroupId);
+
+    private async void CopyToClipboard() =>
+        await JSRuntime.InvokeAsync<string>("clipboardService.copyToClipboard", $"{Navigation.BaseUri}{GameStateManager.GameUrl}");
+}

@@ -1,0 +1,325 @@
+﻿@if (Card != null)
+{
+    <div id="@Card.Id"
+         @onclick="@(() => GameStateManager.ToggleSelectedCard(Card))"
+         class="card @(IsDraggeble  ? "draggable" : null) @(IsDroppable ? "droppable" : null) @(Card.Value == 8 || Card.Value == 0 ? "opacity" : null) @(GameStateManager.SelectedCards.Any(c => c.Value == Card.Value && c.Suit == Card.Suit) ? "selected" : null) @(!IsDroppable && IsOnPile ? "noshadow" : null) @(ClosedOffset ? "closed-offset" : null)"
+         style="@Style">
+        @if (ShowBack)
+        {
+            <div class="card-back" />
+        }
+        else if (Card.Value == 0)
+        {
+            <div class="card-joker">
+                <div class="corner top">
+                    <span class="number">
+                        <span>J</span>
+                        <span>o</span>
+                        <span>k</span>
+                        <span>e</span>
+                        <span>r</span>
+                        <span class="✪">@Card.Symbol</span>
+                    </span>
+                </div>
+                <span class="suit middle_center">@Card.StringValue</span>
+                <div class="corner bottom">
+                    <span class="number">
+                        <span>J</span>
+                        <span>o</span>
+                        <span>k</span>
+                        <span>e</span>
+                        <span>r</span>
+                        <span class="✪">@Card.Symbol</span>
+                    </span>
+                </div>
+            </div>
+        }
+        else if (Card.Value == 2)
+        {
+            <div class="card-two @Card.Symbol">
+                <div class="corner top">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+                <span class="suit top_center">@Card.Symbol</span>
+                <span class="suit bottom_center">@Card.Symbol</span>
+                <div class="corner bottom">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+            </div>
+        }
+        else if (Card.Value == 3)
+        {
+            <div class="card-three @Card.Symbol">
+                <div class="corner top">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+                <span class="suit top_center">@Card.Symbol</span>
+                <span class="suit middle_center">@Card.Symbol</span>
+                <span class="suit bottom_center">@Card.Symbol</span>
+                <div class="corner bottom">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+            </div>
+        }
+        else if (Card.Value == 4)
+        {
+            <div class="card-four @Card.Symbol">
+                <div class="corner top">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+                <span class="suit top_left">@Card.Symbol</span>
+                <span class="suit top_right">@Card.Symbol</span>
+                <span class="suit bottom_left">@Card.Symbol</span>
+                <span class="suit bottom_right">@Card.Symbol</span>
+                <div class="corner bottom">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+            </div>
+        }
+        else if (Card.Value == 5)
+        {
+            <div class="card-five @Card.Symbol">
+                <div class="corner top">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+                <span class="suit top_left">@Card.Symbol</span>
+                <span class="suit top_right">@Card.Symbol</span>
+                <span class="suit middle_center">@Card.Symbol</span>
+                <span class="suit bottom_left">@Card.Symbol</span>
+                <span class="suit bottom_right">@Card.Symbol</span>
+                <div class="corner bottom">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+            </div>
+        }
+        else if (Card.Value == 6)
+        {
+            <div class="card-six @Card.Symbol">
+                <div class="corner top">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+                <span class="suit top_left">@Card.Symbol</span>
+                <span class="suit top_right">@Card.Symbol</span>
+                <span class="suit middle_left">@Card.Symbol</span>
+                <span class="suit middle_right">@Card.Symbol</span>
+                <span class="suit bottom_left">@Card.Symbol</span>
+                <span class="suit bottom_right">@Card.Symbol</span>
+                <div class="corner bottom">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+            </div>
+        }
+        else if (Card.Value == 7)
+        {
+            <div class="card-seven @Card.Symbol">
+                <div class="corner top">
+                    @if (IsOnPile && SevenState == SevenState.Higher)
+                    {
+                        <span>⏶</span>
+                    }
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                    @if (IsOnPile && SevenState == SevenState.Lower)
+                    {
+                        <span>⏷</span>
+                    }
+                </div>
+                <span class="suit top_left">@Card.Symbol</span>
+                <span class="suit top_right">@Card.Symbol</span>
+                <span class="suit middle_left">@Card.Symbol</span>
+                <span class="suit middle_top">@Card.Symbol</span>
+                <span class="suit middle_right">@Card.Symbol</span>
+                <span class="suit bottom_left">@Card.Symbol</span>
+                <span class="suit bottom_right">@Card.Symbol</span>
+                <div class="corner bottom">
+                    @if (IsOnPile && SevenState == SevenState.Higher)
+                    {
+                        <span>⏶</span>
+                    }
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                    @if (IsOnPile && SevenState == SevenState.Lower)
+                    {
+                        <span>⏷</span>
+                    }
+                </div>
+            </div>
+        }
+        else if (Card.Value == 8)
+        {
+            <div class="card-eight @Card.Symbol">
+                <div class="corner top">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+                <span class="suit top_left">@Card.Symbol</span>
+                <span class="suit top_right">@Card.Symbol</span>
+                <span class="suit middle_left">@Card.Symbol</span>
+                <span class="suit middle_top">@Card.Symbol</span>
+                <span class="suit middle_right">@Card.Symbol</span>
+                <span class="suit middle_bottom">@Card.Symbol</span>
+                <span class="suit bottom_left">@Card.Symbol</span>
+                <span class="suit bottom_right">@Card.Symbol</span>
+                <div class="corner bottom">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+            </div>
+        }
+        else if (Card.Value == 9)
+        {
+            <div class="card-nine @Card.Symbol">
+                <div class="corner top">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+                <span class="suit top_left">@Card.Symbol</span>
+                <span class="suit top_right">@Card.Symbol</span>
+                <span class="suit middle_top_left">@Card.Symbol</span>
+                <span class="suit middle_center">@Card.Symbol</span>
+                <span class="suit middle_top_right">@Card.Symbol</span>
+                <span class="suit bottom_left">@Card.Symbol</span>
+                <span class="suit bottom_right">@Card.Symbol</span>
+                <span class="suit middle_bottom_left">@Card.Symbol</span>
+                <span class="suit middle_bottom_right">@Card.Symbol</span>
+                <div class="corner bottom">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+            </div>
+        }
+        else if (Card.Value == 10)
+        {
+            <div class="card-ten @Card.Symbol">
+                <div class="corner top">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+                <span class="suit top_left">@Card.Symbol</span>
+                <span class="suit top_right">@Card.Symbol</span>
+                <span class="suit middle_top_left">@Card.Symbol</span>
+                <span class="suit middle_top_center">@Card.Symbol</span>
+                <span class="suit middle_top_right">@Card.Symbol</span>
+                <span class="suit bottom_left">@Card.Symbol</span>
+                <span class="suit bottom_right">@Card.Symbol</span>
+                <span class="suit middle_bottom_center">@Card.Symbol</span>
+                <span class="suit middle_bottom_left">@Card.Symbol</span>
+                <span class="suit middle_bottom_right">@Card.Symbol</span>
+                <div class="corner bottom">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+            </div>
+        }
+        else if (Card.Value == 11)
+        {
+            <div class="card-jack @Card.Symbol">
+                <div class="corner top">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+                <span class="face middle_center">
+                    <img loading="lazy" src="@($"img/faces/face-jack-{Card.Symbol}.png")" />
+                </span>
+                <div class="corner bottom">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+            </div>
+        }
+        else if (Card.Value == 12)
+        {
+            <div class="card-queen @Card.Symbol">
+                <div class="corner top">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+                <span class="face middle_center">
+                    <img loading="lazy" src="@($"img/faces/face-queen-{Card.Symbol}.png")" />
+                </span>
+                <div class="corner bottom">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+            </div>
+        }
+        else if (Card.Value == 13)
+        {
+            <div class="card-king @Card.Symbol">
+                <div class="corner top">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+
+                <span class="face middle_center">
+                    <img loading="lazy" src="@($"img/faces/face-king-{Card.Symbol}.png")" />
+                </span>
+                <div class="corner bottom">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+            </div>
+        }
+        else if (Card.Value == 14)
+        {
+            <div class="card-ace @Card.Symbol">
+                <div class="corner top">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+                <span class="suit middle_center">@Card.Symbol</span>
+                <div class="corner bottom">
+                    <span class="number">@Card.StringValue</span>
+                    <span>@Card.Symbol</span>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public required Card Card { get; set; }
+
+    [Parameter]
+    public bool ShowBack { get; set; }
+
+    [Parameter]
+    public bool IsDraggeble { get; set; }
+
+    [Parameter]
+    public bool IsDroppable { get; set; }
+
+    [Parameter]
+    public bool IsOnPile { get; set; }
+
+    [Parameter]
+    public bool NoShadow { get; set; }
+
+    [Parameter]
+    public bool ClosedOffset { get; set; }
+
+    [Parameter]
+    public string? Style { get; set; }
+
+    private bool IsHigherOrLowerBtnDisabled { get; set; }
+
+    private SevenState SevenState
+    {
+        get
+        {
+            return GameStateManager.IsInitialized ? GameStateManager.GameState.SevenState : SevenState.Null;
+        }
+    }
+}
+
